@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The PreRare Clinic v6 · VR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a full-screen night-shift factory hall; one caption card walks
+   the viewer along two parallel lines (Huntington behind, ET in front). Single theme by choice. */
+:root{
+  color-scheme:dark;
+  --bg:#dfe9ee; --card:rgba(14,22,29,.86); --line:#34444f;
+  --ink:#eef3f6; --muted:#a3b2bd;
+  --hazard:#f5c21c; --good:#3fc7a4; --bad:#ef7358; --hd:#74c4ff; --et:#ffa86b; --flag:#ff7a1a;
+  --f-display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.top{position:fixed;left:0;right:0;top:0;padding:14px 18px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;pointer-events:none}
+.brand{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.top h1{font:800 clamp(24px,3.4vw,40px)/1 var(--f-display);text-transform:uppercase;letter-spacing:.01em;margin:0}
+.top p{margin:4px 0 0;font:400 13px var(--f-mono);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.key{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-width:330px;pointer-events:auto}
+.key span{display:flex;gap:8px;align-items:center}
+.key summary{cursor:pointer;color:var(--ink)}
+.key details span{display:block;margin-top:5px}
+.key i{flex:none;width:22px;height:8px;border-radius:2px;display:inline-block}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:16px 18px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;pointer-events:none}
+.card{pointer-events:auto;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--hazard);border-radius:8px;padding:14px 18px 16px;max-width:680px;backdrop-filter:blur(6px)}
+.card .step{font:600 13px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--hazard)}
+.card h2{font:800 30px/1.05 var(--f-display);text-transform:uppercase;margin:4px 0 8px;text-wrap:balance}
+.card p{margin:0;font-size:16px}
+.card p+p{margin-top:8px}
+.card ul{margin:8px 0 0;padding-left:18px;font-size:15px;display:flex;flex-direction:column;gap:3px}
+.seg{display:flex;flex-wrap:wrap;gap:0;margin-top:10px;pointer-events:auto;border:1px solid var(--line);border-radius:6px;overflow:hidden;width:max-content;max-width:100%}
+.seg button{border:0;border-radius:0;background:transparent;font-size:13px;padding:8px 12px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--flag);color:#0b141b}
+.brand{pointer-events:auto}
+.card .solo{border-top:3px solid var(--flag);padding-top:6px;font-size:14px;margin-top:10px}
+.card .solo b{display:block;font:800 26px/1 var(--f-display)}
+.card .solo small{font:600 12px var(--f-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.card .swap{margin-top:10px;font-size:14px;color:var(--muted)}
+.card .swap button{font-size:12px;padding:4px 8px;margin-left:4px}
+.card .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.card .duo div{border-top:3px solid var(--hd);padding-top:6px;font-size:14px}
+.card .duo div+div{border-top-color:var(--et)}
+.card .duo b{display:block;font:800 26px/1 var(--f-display)}
+.card .duo small{font:600 12px var(--f-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.nav{pointer-events:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 14px var(--f-mono);text-transform:uppercase;letter-spacing:.04em;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 13px;cursor:pointer}
+button:hover{border-color:var(--hazard);color:var(--hazard)}
+button:focus-visible{outline:3px solid var(--hazard);outline-offset:2px}
+.dots{display:flex;gap:4px}
+.dots{flex-wrap:wrap}
+.dots button{padding:9px 0;width:32px;text-align:center}
+.dots button[aria-current="true"]{background:var(--hazard);color:#17222b;border-color:var(--hazard)}
+.bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--hazard)}
+.hint{font:400 12px var(--f-mono);color:var(--muted)}
+html.dark{--bg:#12181c}
+.xrbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;pointer-events:auto}
+.xrbar button[hidden]{display:none}
+.xrbar .vrgo{background:#1c8a70;border-color:#1c8a70;color:#eef3f6}
+.xrbar .vrgo:hover{color:#fff;border-color:var(--hazard)}
+#xr-note{margin:6px 0 0;max-width:420px;text-transform:none;letter-spacing:0}
+#nogl{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center}
+@media (max-width:720px){.key{display:none}.card h2{font-size:24px}.card p{font-size:15px}.hint{display:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="nogl"><p>This page needs WebGL to draw the 3D factory. Open it in a current browser with graphics acceleration on.</p></div>
+
+<div class="top">
+  <div class="brand">
+    <h1>The PreRare Clinic</h1>
+    <p>One pathway · choose a disease</p>
+    <div class="seg" role="group" aria-label="Disease on the pathway">
+      <button id="lane-et" data-lane="et" aria-pressed="true">Essential thrombocythemia</button>
+      <button id="lane-hd" data-lane="hd" aria-pressed="false">Huntington disease</button>
+    </div>
+    <div class="xrbar">
+      <button id="xr-ar" class="vrgo" hidden>Enter VR · passthrough</button>
+      <button id="xr-vr" class="vrgo" hidden>Enter VR · dark room</button>
+      <button id="dark" aria-pressed="false">Dark mode</button>
+      <button id="fx-setup" title="Talk to Claude Code from the headset">Set up Claude fixes</button>
+      <button id="fx-rec" hidden>Record a fix</button>
+    </div>
+    <p id="fx-note" class="hint" aria-live="polite" style="margin:4px 0 0;max-width:420px;text-transform:none;letter-spacing:0"></p>
+    <p id="xr-note" class="hint" aria-live="polite"></p>
+  </div>
+  <div class="key">
+    <span><i style="background:var(--good)"></i>Teal figure with a ring: a patient who has the disease</span>
+    <span><i style="background:#8793a0"></i>Plain figure: does not have it</span>
+    <span><i style="background:var(--flag)"></i>Flag: carries the disease label after Stage 1</span>
+    <span><i style="background:var(--hazard)"></i>Yellow trim: language model in the loop</span>
+    <details><summary>About the figures</summary><span>A plain figure holding a flag is someone labelled with the disease who does not have it. The rooms see only the flag. Boards show the paper's figures; flow is illustrative, "n/r" is not reported, and patients the screen misses are not shown because the paper does not measure them.</span></details>
+  </div>
+</div>
+
+<div class="bottom">
+  <div class="card" id="card" aria-live="polite">
+    <div class="step" id="step"></div>
+    <h2 id="head"></h2>
+    <div id="body"></div>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+  <div class="nav">
+    <button id="prev" aria-label="Previous stop">◀</button>
+    <div class="dots" id="dots"></div>
+    <button id="next" aria-label="Next stop">▶</button>
+    <button id="play">Pause tour</button>
+    <span class="hint">Drag to rotate · right-drag or Shift-drag to pan · scroll to zoom · WASD to move</span>
+  </div>
+</div>
+

@@ -1,0 +1,91 @@
+# A voice note from the headset arrives as an issue labelled vr-fix (opened by the Netlify "fix" function).
+# Claude Code edits src/, this workflow checks the build and opens a pull request on branch vr-fix-<issue>.
+# Netlify builds a deploy preview for that pull request; you ship, discard or undo it from the headset.
+name: Claude VR fix
+
+on:
+  issues:
+    types: [opened]
+
+concurrency:
+  group: vr-fix-${{ github.event.issue.number }}
+
+jobs:
+  fix:
+    # only your own issues, so strangers can't spend your Claude usage
+    if: contains(github.event.issue.labels.*.name, 'vr-fix') && github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Claude Code makes the change
+        uses: anthropics/claude-code-action@v1
+        with:
+          # Claude subscription: run `claude setup-token` and save it as the CLAUDE_CODE_OAUTH_TOKEN secret.
+          # API account instead: delete the next line and use  anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            The owner of this repository recorded a voice note inside a Meta Quest 3S while using the PreRare Clinic WebXR app.
+            It is GitHub issue #${{ github.event.issue.number }}. Read it with: gh issue view ${{ github.event.issue.number }}
+            The quoted text is an automatic transcription, so interpret misheard words sensibly. The JSON says what the owner
+            was looking at and pointing at when they spoke.
+
+            1. Read CLAUDE.md first and follow every rule in it, especially the comfort rules.
+            2. Make the smallest change in src/ that does what was asked. Never edit src/vendor/.
+            3. Run `node build.mjs`; it must succeed.
+            4. Do not commit, push or open pull requests: the workflow does that.
+            5. Write 1 to 3 plain sentences to .vr-fix-summary.md saying what you changed and anything the owner should
+               check in the headset. If the request is unclear, unsafe for comfort, or impossible, change nothing in src/
+               and explain why in that file instead.
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(node build.mjs),Bash(gh issue view:*)"
+
+      - name: Build check
+        run: node build.mjs
+
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          git config user.name "claude[bot]"
+          git config user.email "claude[bot]@users.noreply.github.com"
+          SUMMARY="$(cat .vr-fix-summary.md 2>/dev/null || echo 'No summary written.')"
+          git checkout -B "vr-fix-$N"
+          git add -A -- src
+          if git diff --cached --quiet; then
+            gh issue comment "$N" --body "Claude made no change. $SUMMARY"
+            gh label create vr-nochange --color ef7358 2>/dev/null || true
+            gh issue edit "$N" --add-label vr-nochange
+            gh issue close "$N" --reason "not planned"
+            exit 0
+          fi
+          git commit -q -m "${TITLE#VR: }" -m "Closes #$N"
+          git push -f origin "vr-fix-$N"
+          gh pr create --head "vr-fix-$N" --base "$BASE" --title "${TITLE#VR: }" --body "$SUMMARY
+
+          Closes #$N"
+
+      - name: Report a failed run
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.event.issue.number }}
+        run: |
+          gh label create vr-failed --color ef7358 2>/dev/null || true
+          gh issue edit "$N" --add-label vr-failed
+          gh issue comment "$N" --body "The Claude run failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
