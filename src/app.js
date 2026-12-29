@@ -110,7 +110,13 @@ function paint(w, d, x, z, color) { const o = new T3.Mesh(new T3.PlaneGeometry(w
 const wood = M(0xc9a57a, { roughness: 0.7, metalness: 0 }), wallM = M(0xe6e0d2, { roughness: 0.85, metalness: 0 }), leaf = M(0x3f8a52, { roughness: 0.9, metalness: 0 }), pot = M(0xb98566, { roughness: 0.9, metalness: 0 });
 function planter(x, z) { cyl(0.42, 0.6, pot, x, 0.3, z, null, 14); const b = new T3.Mesh(new T3.SphereGeometry(0.75, 12, 10), leaf); b.position.set(x, 1.15, z); b.scale.y = 1.15; b.castShadow = true; b.userData.st = 1; scene.add(b); }
 for (const x of [-20, -3.5, 4.5, 12.5, 18]) planter(x, 0.2);
-for (const x of [-24, -10, -4, 5, 14, 24]) { planter(x, 10.2); planter(x + 2, -10.4); }
+const snowM = M(0xe4e9ee, { roughness: 0.95, metalness: 0 }), carrotM = M(0xd9792b, { roughness: 0.8, metalness: 0 });
+function snowman(x, z) {
+  const add = (g, m, y, zz) => { const o = new T3.Mesh(g, m); o.position.set(x, y, z + (zz || 0)); o.castShadow = true; o.userData.st = 1; scene.add(o); return o; };
+  add(new T3.SphereGeometry(0.55, 12, 10), snowM, 0.5); add(new T3.SphereGeometry(0.4, 12, 10), snowM, 1.2); add(new T3.SphereGeometry(0.28, 12, 10), snowM, 1.7);
+  const n = add(new T3.ConeGeometry(0.05, 0.3, 8), carrotM, 1.7, 0.4); n.rotation.x = Math.PI / 2;
+}
+for (const x of [-24, -10, -4, 5, 14, 24]) { if (x === 5) snowman(x, 10.2); else planter(x, 10.2); planter(x + 2, -10.4); }
 for (const z of [-13.6, 13.6]) for (const x of [-66, -54, -42]) planter(x, z);
 laneEach(L => {
   const t = canvasTex(1024, 128, (g, w, h) => { const dk = L.key === 'hd' ? (DARK ? '#6fb0e0' : '#1f7fd1') : (DARK ? '#e0965c' : '#d9661a'); txt(g, L.name + '  ·  ' + L.code, 12, 96, '800 96px ' + FD, dk, 'left', w - 24); });
