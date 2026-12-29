@@ -109,7 +109,18 @@ function hazMat() { return mat.yellow; }
 function paint(w, d, x, z, color) { const o = new T3.Mesh(new T3.PlaneGeometry(w, d), new T3.MeshStandardMaterial({ color, roughness: 0.8 })); o.rotation.x = -Math.PI / 2; o.position.set(x, 0.012, z); o.receiveShadow = true; o.userData.st = 1; scene.add(o); return o; }
 const wood = M(0xc9a57a, { roughness: 0.7, metalness: 0 }), wallM = M(0xe6e0d2, { roughness: 0.85, metalness: 0 }), leaf = M(0x3f8a52, { roughness: 0.9, metalness: 0 }), pot = M(0xb98566, { roughness: 0.9, metalness: 0 });
 function planter(x, z) { cyl(0.42, 0.6, pot, x, 0.3, z, null, 14); const b = new T3.Mesh(new T3.SphereGeometry(0.75, 12, 10), leaf); b.position.set(x, 1.15, z); b.scale.y = 1.15; b.castShadow = true; b.userData.st = 1; scene.add(b); }
-for (const x of [-20, -3.5, 4.5, 12.5, 18]) planter(x, 0.2);
+for (const x of [-20, -3.5, 4.5, 18]) planter(x, 0.2);
+// palm tree (right of the genotype station): pot, trunk, and a crown of drooping fronds
+function palm(x, z) {
+  cyl(0.42, 0.6, pot, x, 0.3, z, null, 14); cyl(0.14, 1.9, wood, x, 1.55, z, null, 8);
+  const fg = new T3.BoxGeometry(1.5, 0.04, 0.34);
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3, f = new T3.Mesh(fg, leaf);
+    f.position.set(x + Math.cos(a) * 0.7, 2.45, z + Math.sin(a) * 0.7); f.rotation.y = -a; f.rotation.z = -0.45;
+    f.castShadow = true; f.userData.st = 1; scene.add(f);
+  }
+}
+palm(12.5, 0.2);
 for (const x of [-24, -10, -4, 5, 14, 24]) { planter(x, 10.2); planter(x + 2, -10.4); }
 for (const z of [-13.6, 13.6]) for (const x of [-66, -54, -42]) planter(x, z);
 laneEach(L => {
