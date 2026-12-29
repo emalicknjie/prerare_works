@@ -83,20 +83,20 @@ async function recStart(o) {
   try { FX.rec = new MediaRecorder(s, mime ? { mimeType: mime } : undefined); } catch (e) { say('Recording is not supported in this browser.', 8); return; }
   FX.rec.ondataavailable = e => { if (e.data && e.data.size) FX.chunks.push(e.data); };
   FX.rec.onstop = () => { const r = FX.rec; FX.rec = null; const dur = now() - FX.t0; if (dur < 0.7) { say('Too short. Hold the grip while you talk.'); return; } send(new Blob(FX.chunks, { type: r.mimeType || mime || 'audio/webm' }), dur); };
-  FX.rec.start(); FX.t0 = now(); say('', 0);
+  FX.rec.start(); FX.t0 = now(); say('', 0); if (menuP) menuP.t.redraw();
   if (!FX.want) { FX.rec.stop(); return; }          // grip released while the microphone was opening
   const b = el('fx-rec'); if (b) b.textContent = 'Stop and send';
 }
-function recStop() { FX.want = false; if (FX.rec && FX.rec.state === 'recording') FX.rec.stop(); const b = el('fx-rec'); if (b) b.textContent = 'Record a fix'; }
+function recStop() { FX.want = false; if (FX.rec && FX.rec.state === 'recording') FX.rec.stop(); const b = el('fx-rec'); if (b) b.textContent = 'Record a fix'; setTimeout(() => { if (menuP) menuP.t.redraw(); }, 50); }
 async function send(blob, dur) {
-  FX.sending = true; say('Sending your note…', 30);
+  FX.sending = true; say('Sending your note…', 30); if (menuP) menuP.t.redraw();
   try {
     const audio = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
     const r = await api('fix', { audio, mime: blob.type, seconds: +dur.toFixed(1), context: FX.ctx });
     say(`Sent as #${r.issue}: “${r.text.length > 90 ? r.text.slice(0, 88) + '…' : r.text}” Claude is on it.`, 12);
     refresh(true);
   } catch (e) { say('Could not send: ' + e.message, 10); }
-  FX.sending = false;
+  FX.sending = false; if (menuP) menuP.t.redraw();
 }
 
 /* ---------- fix list, preview, ship, discard, undo ---------- */
@@ -126,7 +126,8 @@ async function decide(action, pr) {
 function confirmTap(key, fn) { if (FX.confirm && FX.confirm.key === key && now() < FX.confirm.until) { FX.confirm = null; fn(); } else { FX.confirm = { key, until: now() + 4 }; say('Tap again to confirm.', 4); } if (menuP) menuP.t.redraw(); }
 function fxAct(id) {
   const [k, n] = id.split(':'), pr = n ? +n : null;
-  if (k === 'fixes') { vr.menuPage = 'fixes'; refresh(true); }
+  if (k === 'fxRec') { if (FX.rec) recStop(); else recStart(null); }
+  else if (k === 'fixes') { vr.menuPage = 'fixes'; refresh(true); }
   else if (k === 'fxBack') vr.menuPage = 'main';
   else if (k === 'fxRefresh') refresh(true);
   else if (k === 'fxPrev') { const it = FX.items.find(i => i.pr === pr); if (it) location.href = previewUrl(it); }   // navigating ends the VR session; tap Enter VR on the preview
@@ -137,6 +138,12 @@ function fxAct(id) {
   else if (k === 'fxReload') location.reload();
   if (menuP) menuP.t.redraw();
 }
+// tap to start, tap again to send (the right grip does the same and also records what you point at)
+function recBtn(wide) {
+  if (FX.rec) return { id: 'fxRec', label: '■ STOP AND SEND', on: true };
+  if (FX.sending) return { id: null, label: 'SENDING…' };
+  return { id: 'fxRec', label: wide ? '● RECORD A FIX FOR CLAUDE' : '● RECORD A FIX' };
+}
 function fixBadge() { const n = FX.items.filter(i => i.state === 'ready').length; return n ? ` (${n} READY)` : ''; }
 
 /* menu page drawn in place of the main menu */
@@ -144,10 +151,11 @@ function drawFixes(g, w, h, P) {
   g.fillStyle = UI.bg; g.fillRect(0, 0, w, h);
   g.fillStyle = '#c96a4b'; g.fillRect(0, 0, w, 10);
   txt(g, 'CLAUDE FIXES', 32, 74, '800 54px ' + FD, '#e6ebee');
-  let y = flow(g, [{ t: 'Point at the problem, hold the right grip and say what to change. Let go to send.', b: false }], 32, 112, w - 64, 24, 31, UI.muted, true, FM) + 6;
+  let y = flow(g, [{ t: 'Tap RECORD, say what to change, tap again to send. Or point at the problem and hold the right grip while you talk.', b: false }], 32, 112, w - 64, 24, 31, UI.muted, true, FM) + 6;
   const list = [], X = 32, W = w - 64, gap = 12, bh = 66;
   const row = items => { const bw = (W - gap * (items.length - 1)) / items.length; items.forEach((b, i) => list.push(Object.assign(b, { x: X + i * (bw + gap), y, w: bw, h: bh }))); y += bh + gap; };
   const armed = id => FX.confirm && FX.confirm.key === id && now() < FX.confirm.until;
+  row([recBtn(true)]);
   if (!FX.pass) { y = flow(g, [{ t: 'Not set up yet. Exit VR and press "Set up Claude fixes" on the 2D page.', b: false }], X, y + 20, W, 30, 40, UI.ink, true) + 10; }
   if (FX.preview) {
     g.fillStyle = '#2d3b2f'; g.fillRect(X - 8, y, W + 16, 64); txt(g, 'YOU ARE VIEWING THE PREVIEW OF FIX #' + FX.preview, X + 8, y + 42, '700 28px ' + FM, '#bfe8d6', 'left', W - 16); y += 78;

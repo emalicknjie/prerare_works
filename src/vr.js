@@ -230,7 +230,7 @@ function drawMenu(g, w, h, P) {
   row([{ id: 'et', label: 'ESS. THROMBOCYTHEMIA', on: ACT.key === 'et' }, { id: 'hd', label: 'HUNTINGTON', on: ACT.key === 'hd' }]);
   sec('DISPLAY');
   row([{ id: 'dark', label: DARK ? 'DARK: ON' : 'DARK: OFF', on: DARK }, { id: 'cap', label: vr.capOn ? 'CAPTION: ON' : 'CAPTION: OFF', on: vr.capOn }, { id: 'hz', label: vr.hz + ' HZ' }]);
-  row([{ id: 'fixes', label: 'CLAUDE FIXES' + fixBadge(), on: FX.items.some(i => i.state === 'ready') }, { id: 'exit', label: 'EXIT VR' }]);
+  row([recBtn(), { id: 'fixes', label: 'CLAUDE FIXES' + fixBadge(), on: FX.items.some(i => i.state === 'ready') }, { id: 'exit', label: 'EXIT VR' }]);
   drawBtns(g, P, list, 27);
 }
 function drawLegend(g, w, h, P) {
@@ -243,7 +243,7 @@ function drawLegend(g, w, h, P) {
   y += 10; txt(g, 'ABOUT THE FIGURES', X, y + 20, '600 24px ' + FM, UI.muted); y += 54;
   y = flow(g, [{ t: 'A plain figure holding a flag is someone labelled with the disease who does not have it. The rooms see only the flag. Boards show the paper\'s figures; flow is illustrative, "n/r" is not reported, and patients the screen misses are not shown because the paper does not measure them.', b: false }], X, y, W, 27, 36, UI.ink, true) + 14;
   txt(g, 'BUTTONS', X, y + 20, '600 24px ' + FM, UI.muted); y += 54;
-  ['Trigger: select what the ray points at', 'A: next stop  ·  X: previous stop', 'B or Y: back to the tabletop', 'Thumbsticks do nothing. Walk and turn with your body.'].forEach(s => { y = flow(g, [{ t: s, b: false }], X, y, W, 27, 36, UI.ink, true) + 4; });
+  ['Trigger: select what the ray points at', 'A: next stop  ·  X: previous stop', 'B or Y: back to the tabletop', 'Right grip (hold): talk to Claude about a fix while pointing at it', 'Thumbsticks do nothing. Walk and turn with your body.'].forEach(s => { y = flow(g, [{ t: s, b: false }], X, y, W, 27, 36, UI.ink, true) + 4; });
 }
 function drawStatus(g, w, h) {
   g.fillStyle = '#151d23'; g.fillRect(0, 0, w, h);
