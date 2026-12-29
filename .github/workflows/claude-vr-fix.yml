@@ -5,7 +5,7 @@ name: Claude VR fix
 
 on:
   issues:
-    types: [opened]
+    types: [opened, reopened]   # reopen an issue to run Claude on it again
 
 concurrency:
   group: vr-fix-${{ github.event.issue.number }}
@@ -13,7 +13,7 @@ concurrency:
 jobs:
   fix:
     # only your own issues, so strangers can't spend your Claude usage
-    if: contains(github.event.issue.labels.*.name, 'vr-fix') && github.event.issue.user.login == github.repository_owner
+    if: "(contains(github.event.issue.labels.*.name, 'vr-fix') || startsWith(github.event.issue.title, 'VR: ')) && github.event.issue.user.login == github.repository_owner"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

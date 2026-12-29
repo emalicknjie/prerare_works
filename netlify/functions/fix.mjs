@@ -44,5 +44,7 @@ export default async req => {
   ].join('\n');
   const r = await gh('/issues', { method: 'POST', body: { title: 'VR: ' + short, body, labels: ['vr-fix'] } });
   if (!r.ok) return json({ error: 'GitHub refused the issue (' + r.status + ')' }, 502);
+  // GitHub can silently drop labels set at creation; add it again explicitly (harmless if already there)
+  if (!(r.data.labels || []).some(l => l.name === 'vr-fix')) await gh(`/issues/${r.data.number}/labels`, { method: 'POST', body: { labels: ['vr-fix'] } });
   return json({ issue: r.data.number, text });
 };

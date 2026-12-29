@@ -18,14 +18,15 @@ export default async (req, context) => {
   if (!authed(req)) return json({ error: 'passphrase rejected' }, 401);
   const site = (context && context.site && context.site.name) || env('SITE_NAME') || '';
   const [is, ps, ref] = await Promise.all([
-    gh('/issues?labels=vr-fix&state=all&per_page=8&sort=created&direction=desc'),
+    gh('/issues?state=all&per_page=30&sort=created&direction=desc'),
     gh('/pulls?state=all&per_page=40&sort=created&direction=desc'),
     gh(`/git/ref/heads/${branch()}`)
   ]);
   if (!is.ok) return json({ error: 'GitHub said ' + is.status + ' (check GH_TOKEN and GH_REPO)' }, 502);
   const head = ref.ok ? ref.data.object.sha : '';
   const prs = ps.ok ? ps.data : [];
-  const items = await Promise.all(is.data.filter(i => !i.pull_request).map(async i => {
+  const mine = is.data.filter(i => !i.pull_request && (i.labels.some(l => l.name === 'vr-fix') || /^VR:\s/.test(i.title))).slice(0, 8);
+  const items = await Promise.all(mine.map(async i => {
     const labels = i.labels.map(l => l.name);
     const pr = prs.find(p => p.head.ref === 'vr-fix-' + i.number);
     const it = { issue: i.number, title: i.title.replace(/^VR:\s*/, ''), pr: pr ? pr.number : null, state: 'working', preview: null, undo: false };
