@@ -197,7 +197,7 @@ function drawCaption(g, w, h, P) {
     }
     return yy;
   };
-  let fs = 40; while (fs > 28 && lay(fs, false) > limit) fs -= 2;
+  let fs = 46; while (fs > 30 && lay(fs, false) > limit) fs -= 2;
   lay(fs, true);
   const other = ACT.key === 'et' ? 'HUNTINGTON' : 'ET', by = h - 140, bh = 104;
   const list = life
