@@ -109,7 +109,15 @@ function hazMat() { return mat.yellow; }
 function paint(w, d, x, z, color) { const o = new T3.Mesh(new T3.PlaneGeometry(w, d), new T3.MeshStandardMaterial({ color, roughness: 0.8 })); o.rotation.x = -Math.PI / 2; o.position.set(x, 0.012, z); o.receiveShadow = true; o.userData.st = 1; scene.add(o); return o; }
 const wood = M(0xc9a57a, { roughness: 0.7, metalness: 0 }), wallM = M(0xe6e0d2, { roughness: 0.85, metalness: 0 }), leaf = M(0x3f8a52, { roughness: 0.9, metalness: 0 }), pot = M(0xb98566, { roughness: 0.9, metalness: 0 });
 function planter(x, z) { cyl(0.42, 0.6, pot, x, 0.3, z, null, 14); const b = new T3.Mesh(new T3.SphereGeometry(0.75, 12, 10), leaf); b.position.set(x, 1.15, z); b.scale.y = 1.15; b.castShadow = true; b.userData.st = 1; scene.add(b); }
-for (const x of [-20, -3.5, 4.5, 12.5, 18]) planter(x, 0.2);
+function xmasTree(x, z) {
+  cyl(0.42, 0.6, pot, x, 0.3, z, null, 14);
+  const fir = M(0x1f6b38, { roughness: 0.9, metalness: 0 }), gold = M(0xf5c21c, { roughness: 0.4, metalness: 0, emissive: 0x6b4f00 }), red = M(0xd8402f, { roughness: 0.5, metalness: 0 });
+  [[0.8, 0.9, 0.95], [0.62, 0.8, 1.55], [0.42, 0.7, 2.1]].forEach(([r, h, y]) => { const c = new T3.Mesh(new T3.ConeGeometry(r, h, 12), fir); c.position.set(x, y, z); c.castShadow = true; c.userData.st = 1; scene.add(c); });
+  const star = new T3.Mesh(new T3.OctahedronGeometry(0.17), gold); star.position.set(x, 2.55, z); star.userData.st = 1; scene.add(star);
+  [[0.5, 1.0, 0.5], [-0.4, 1.2, 0.4], [0.1, 1.55, 0.5], [-0.35, 1.7, -0.25], [0.3, 2.0, 0.25]].forEach(([dx, y, dz], i) => { const o = new T3.Mesh(new T3.SphereGeometry(0.07, 8, 6), i % 2 ? gold : red); o.position.set(x + dx, y, z + dz); o.userData.st = 1; scene.add(o); });
+}
+for (const x of [-20, 4.5, 12.5, 18]) planter(x, 0.2);
+xmasTree(-3.5, 0.2);
 for (const x of [-24, -10, -4, 5, 14, 24]) { planter(x, 10.2); planter(x + 2, -10.4); }
 for (const z of [-13.6, 13.6]) for (const x of [-66, -54, -42]) planter(x, z);
 laneEach(L => {
