@@ -109,7 +109,16 @@ function hazMat() { return mat.yellow; }
 function paint(w, d, x, z, color) { const o = new T3.Mesh(new T3.PlaneGeometry(w, d), new T3.MeshStandardMaterial({ color, roughness: 0.8 })); o.rotation.x = -Math.PI / 2; o.position.set(x, 0.012, z); o.receiveShadow = true; o.userData.st = 1; scene.add(o); return o; }
 const wood = M(0xc9a57a, { roughness: 0.7, metalness: 0 }), wallM = M(0xe6e0d2, { roughness: 0.85, metalness: 0 }), leaf = M(0x3f8a52, { roughness: 0.9, metalness: 0 }), pot = M(0xb98566, { roughness: 0.9, metalness: 0 });
 function planter(x, z) { cyl(0.42, 0.6, pot, x, 0.3, z, null, 14); const b = new T3.Mesh(new T3.SphereGeometry(0.75, 12, 10), leaf); b.position.set(x, 1.15, z); b.scale.y = 1.15; b.castShadow = true; b.userData.st = 1; scene.add(b); }
-for (const x of [-20, -3.5, 4.5, 12.5, 18]) planter(x, 0.2);
+for (const x of [-20, -3.5, 12.5, 18]) planter(x, 0.2);
+{ // snowman immediately left of the genotype (Stage 3) station, replacing the planter there
+  const snow = M(0xeef1f4, { roughness: 0.95, metalness: 0 }), coal = M(0x2a2a2e, { roughness: 0.9, metalness: 0 }), carrot = M(0xe07a2e, { roughness: 0.8, metalness: 0 });
+  const part = (g, m, x, y, z) => { const o = new T3.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; o.userData.st = 1; scene.add(o); return o; };
+  part(new T3.SphereGeometry(0.55, 14, 10), snow, 4.5, 0.55, 0.2);
+  part(new T3.SphereGeometry(0.4, 14, 10), snow, 4.5, 1.3, 0.2);
+  part(new T3.SphereGeometry(0.28, 12, 10), snow, 4.5, 1.85, 0.2);
+  part(new T3.SphereGeometry(0.04, 6, 6), coal, 4.58, 1.92, 0.46); part(new T3.SphereGeometry(0.04, 6, 6), coal, 4.42, 1.92, 0.46);
+  const n = part(new T3.ConeGeometry(0.05, 0.3, 8), carrot, 4.5, 1.84, 0.56); n.rotation.x = Math.PI / 2;
+}
 for (const x of [-24, -10, -4, 5, 14, 24]) { planter(x, 10.2); planter(x + 2, -10.4); }
 for (const z of [-13.6, 13.6]) for (const x of [-66, -54, -42]) planter(x, z);
 laneEach(L => {
